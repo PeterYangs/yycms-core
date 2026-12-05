@@ -59,12 +59,12 @@ class Auth
         }
 
         //是否有权限跳出标记
-        if ($data['type'] ?? "" === 'skip_auth') {
+        if (($data['type'] ?? '') === 'skip_auth') {
             return $next($request);
         }
 
         //判断依附权限
-        if ($data['type'] ?? "" === 'attach') {
+        if (($data['type'] ?? '') === 'attach') {
             $value = $data['value'];
             $attachList = explode(',', $value);
             foreach ($rules as $k => $v) {

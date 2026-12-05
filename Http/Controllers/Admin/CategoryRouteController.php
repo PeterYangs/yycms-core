@@ -2,14 +2,20 @@
 
 namespace Ycore\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller;
 use Ycore\Models\CategoryRoute;
 use Ycore\Tool\Json;
 
-class CategoryRouteController extends Controller
+/**
+ * 栏目路由管理。2026-12-05 起必须登录：原来继承普通 Controller，未登录就能删除、重建栏目路由（安全扫描发现）。
+ * 依附「栏目编辑」权限：能编辑栏目的角色就能维护栏目路由，超级管理员不受限。
+ */
+class CategoryRouteController extends AuthCheckController
 {
 
 
+    /**
+     * @Auth(type='attach',value='/api/admin/category/categoryUpdate')
+     */
     function getControllerList()
     {
 
@@ -37,6 +43,7 @@ class CategoryRouteController extends Controller
      * 2022-08-26 19:46:50
      * @return string
      * @throws \ReflectionException
+     * @Auth(type='attach',value='/api/admin/category/categoryUpdate')
      */
     function getActionList()
     {
@@ -70,7 +77,7 @@ class CategoryRouteController extends Controller
      * @return array
      * @throws \ReflectionException
      */
-    function getClassMethods(string $className): array
+    protected function getClassMethods(string $className): array
     {
 
         $rt = new \ReflectionClass($className);
@@ -104,6 +111,9 @@ class CategoryRouteController extends Controller
     }
 
 
+    /**
+     * @Auth(type='attach',value='/api/admin/category/categoryUpdate')
+     */
     function CreateChannelRoute()
     {
 
@@ -114,6 +124,9 @@ class CategoryRouteController extends Controller
     }
 
 
+    /**
+     * @Auth(type='attach',value='/api/admin/category/categoryUpdate')
+     */
     function destroy()
     {
 
