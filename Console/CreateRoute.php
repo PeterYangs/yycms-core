@@ -25,6 +25,10 @@ class CreateRoute extends Command
 
 
     /**
+     * 2026-12-07 安全修复：路由、别名原来直接拼进单引号字符串，再写成会被加载的 PHP 文件，
+     * 后台栏目路由里带一个单引号就能注入任意 PHP。现在一律用 var_export() 生成字符串字面量，栏目 id 强制转整数。
+     */
+    /**
      * Execute the console command.
      *
      * @return int
@@ -57,7 +61,7 @@ class CreateRoute extends Command
                         }
 
 
-                        $pcRoute .= "Route::get('/{$vv->route}', make(\Ycore\Http\Controllers\Pc\Detail::class , 'detail', []))->setDefaults(['cid' => {$vo->id},'is_auto'=>1,'_type'=>'detail'])";
+                        $pcRoute .= "Route::get(" . var_export('/' . $vv->route, true) . ", make(\Ycore\Http\Controllers\Pc\Detail::class , 'detail', []))->setDefaults(['cid' => " . (int)$vo->id . ",'is_auto'=>1,'_type'=>'detail'])";
 
                     }
 
@@ -68,7 +72,7 @@ class CreateRoute extends Command
                             \Cache::put('category:detail:mobile_' . $vo->id, $vv->route);
                         }
 
-                        $mobileRoute .= "Route::get('/{$vv->route}', make(\Ycore\Http\Controllers\Mobile\Detail::class , 'detail', []))->setDefaults(['cid' => {$vo->id},'is_auto'=>1,'_type'=>'detail'])";
+                        $mobileRoute .= "Route::get(" . var_export('/' . $vv->route, true) . ", make(\Ycore\Http\Controllers\Mobile\Detail::class , 'detail', []))->setDefaults(['cid' => " . (int)$vo->id . ",'is_auto'=>1,'_type'=>'detail'])";
 
                     }
 
@@ -87,7 +91,7 @@ class CreateRoute extends Command
                         }
 
 
-                        $pcRoute .= "Route::get('/{$vv->route}', make(\Ycore\Http\Controllers\Pc\Channel::class , 'channel', []))->setDefaults(['cid' => {$vo->id},'is_auto'=>1,'_type'=>'channel'])";
+                        $pcRoute .= "Route::get(" . var_export('/' . $vv->route, true) . ", make(\Ycore\Http\Controllers\Pc\Channel::class , 'channel', []))->setDefaults(['cid' => " . (int)$vo->id . ",'is_auto'=>1,'_type'=>'channel'])";
 
                     }
 
@@ -99,7 +103,7 @@ class CreateRoute extends Command
                         }
 
 
-                        $mobileRoute .= "Route::get('/{$vv->route}', make(\Ycore\Http\Controllers\Mobile\Channel::class , 'channel', []))->setDefaults(['cid' => {$vo->id},'is_auto'=>1,'_type'=>'channel'])";
+                        $mobileRoute .= "Route::get(" . var_export('/' . $vv->route, true) . ", make(\Ycore\Http\Controllers\Mobile\Channel::class , 'channel', []))->setDefaults(['cid' => " . (int)$vo->id . ",'is_auto'=>1,'_type'=>'channel'])";
 
                     }
 
@@ -118,7 +122,7 @@ class CreateRoute extends Command
 
                     if ($vv->alias) {
 
-                        $pcRoute .= "->name('{$vv->alias}')";
+                        $pcRoute .= "->name(" . var_export((string)$vv->alias, true) . ")";
                     }
 
                     if ($pcRoute) {
@@ -141,7 +145,7 @@ class CreateRoute extends Command
 
                     if ($vv->alias) {
 
-                        $mobileRoute .= "->name('{$vv->alias}')";
+                        $mobileRoute .= "->name(" . var_export((string)$vv->alias, true) . ")";
                     }
 
                     if ($mobileRoute) {
