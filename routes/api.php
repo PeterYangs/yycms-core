@@ -127,6 +127,8 @@ Route::middleware([])->group(function () {
 
             Route::middleware(['throttle:login'])->any('login', [LoginController::class, 'login']);
 
+            Route::post('logout', [LoginController::class, 'logout']);
+
         });
 
 

@@ -13,6 +13,12 @@ class AdminController extends AuthCheckController
 
     /**
      * 管理员新增和修改
+     *
+     * 2026-12-07 安全修复：
+     * - 原来成功后把整个表单（含明文 password、repassword）返回给前端，现在只返回 id。
+     * - 原来把整个表单直接写库，现在只写白名单字段：新增 username、email、password、nick_name、role_id，
+     *   修改 email、nick_name、role_id，填了新密码才改密码；status 不能从这里改；不能改自己的角色。
+     * - 编辑时填了新密码，同样要求至少 6 位、两次一致（原来编辑时不校验）。
      * Create by Peter Yang
      * 2022-06-17 15:30:58
      */
@@ -22,15 +28,15 @@ class AdminController extends AuthCheckController
 
         $post = request()->post();
 
-        $va = [
-//            'username' => ['required', 'string', 'min:3', 'unique:admin'],
-//            'email' => ['required', 'email', 'unique:admin'],
-            'nick_name' => ['required'],
+        $id = (int)($post['id'] ?? 0);
 
+        $va = [
+            'nick_name' => ['required'],
+            'role_id' => ['nullable', 'integer'],
         ];
 
 
-        if (!$post['id']) {
+        if (!$id) {
 
 
             $va['password'] = ['required', 'string', 'min:6'];
@@ -43,51 +49,61 @@ class AdminController extends AuthCheckController
 
         } else {
 
-//            $va['password'] = ['string'];
-//
-//            $va['repassword'] = ['string', 'same:password'];
-
-
-            $va['username'] = ['required', 'string', 'min:3'];
-
             $va['email'] = ['required', 'email'];
 
+            //填了新密码才校验、才修改
+            if (($post['password'] ?? '') !== '' && ($post['password'] ?? null) !== null) {
 
-        }
+                $va['password'] = ['string', 'min:6'];
 
-
-        $data = \Validator::make($post, $va);
-
-
-        if ($data->fails()) {
-
-
-            return Json::code(2, $data->errors()->first());
-        }
-
-
-        if ($post['id']) {
-
-
-            if (isset($post['username'])) {
-                unset($post['username']);
+                $va['repassword'] = ['required', 'string', 'same:password'];
             }
 
-            //不修改密码
-            if ($post['password'] === "" || $post['password'] === null) {
+        }
 
 
-                unset($post['password']);
+        $validator = \Validator::make($post, $va);
+
+
+        if ($validator->fails()) {
+
+
+            return Json::code(2, $validator->errors()->first());
+        }
+
+
+        if ($id) {
+
+            $admin = Admin::where('id', $id)->first();
+
+            if (!$admin) {
+
+                return Json::code(2, '管理员不存在');
             }
 
+            $data = \Illuminate\Support\Arr::only($post, ['email', 'nick_name', 'role_id']);
+
+            if (isset($va['password'])) {
+
+                $data['password'] = $post['password'];
+            }
+
+            //不能改自己的角色
+            if ($id === (int)session()->get('admin_id')) {
+
+                unset($data['role_id']);
+            }
+
+            $admin->update($data);
+
+        } else {
+
+            $admin = Admin::create(\Illuminate\Support\Arr::only($post, ['username', 'email', 'password', 'nick_name', 'role_id']));
 
         }
 
 
-        Admin::updateOrCreate(['id' => $post['id']], $post);
-
-
-        return Json::code(1, 'success', $post);
+        return Json::code(1, 'success', ['id' => $admin->id]);
 
 
     }
